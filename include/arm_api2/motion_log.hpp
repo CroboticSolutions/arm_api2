@@ -94,7 +94,7 @@ public:
   {
     return enabled_;
   }
-/* Appends one line (thread safe); rolls over to a new file when the UTC day changes. */
+/* Appends one line (thread safe); rolls over to a new file at local midnight. */
   bool write(const MotionRecord & r);
   std::string currentPath();
 

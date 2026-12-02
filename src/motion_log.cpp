@@ -98,11 +98,14 @@ std::string strs(const std::vector<std::string> & v)
   }
   return o + "]";
 }
-std::string utcDay()
+// Files roll over at local midnight, like the planner's weld run log and the GUI event
+// journal, so one day's motions, weld runs and events sit in files of the same date.
+// Record times stay UTC (isoTimeNow).
+std::string localDay()
 {
   const std::time_t t = std::time(nullptr);
   std::tm tm{};
-  gmtime_r(&t, &tm);
+  localtime_r(&t, &tm);
   char buf[16];
   std::strftime(buf, sizeof(buf), "%Y-%m-%d", &tm);
   return buf;
@@ -169,7 +172,7 @@ bool MotionLog::open(const std::string & dir, const std::string & file_tag, std:
   }
   dir_ = dir;
   tag_ = file_tag;
-  day_ = utcDay();
+  day_ = localDay();
   out_.open(pathFor(day_), std::ios::app);
   if (!out_) {
     error = "cannot open " + pathFor(day_) + " for appending";
@@ -194,7 +197,7 @@ bool MotionLog::write(const MotionRecord & r)
 {
   std::lock_guard<std::mutex> lock(mutex_);
   if (!enabled_) {return false;}
-  const std::string day = utcDay();
+  const std::string day = localDay();
   if (day != day_) {
     out_.close();
     day_ = day;
