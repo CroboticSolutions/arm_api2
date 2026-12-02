@@ -864,14 +864,11 @@ bool m2Iface::run()
   int LOG_STATE_TIMEOUT = 10000;
 
     // STATE MACHINE
-  if (robotState == IDLE) {
-    RCLCPP_WARN_STREAM_THROTTLE(this->get_logger(), steady_clock, LOG_STATE_TIMEOUT,
-      "arm_api2 is in IDLE mode.");
-  } else {
-    RCLCPP_INFO_STREAM_THROTTLE(this->get_logger(), steady_clock, LOG_STATE_TIMEOUT,
-                                            "arm_api2 is in " << stateNames[robotState] <<
-      " mode.");
-  }
+  // IDLE is the normal resting state: INFO like every other state (it was a WARN
+  // every 10 s, 89 lines in one hour of the 2026-12-02 journal).
+  RCLCPP_INFO_STREAM_THROTTLE(this->get_logger(), steady_clock, LOG_STATE_TIMEOUT,
+                                          "arm_api2 is in " << stateNames[robotState] <<
+    " mode.");
 
     // gripper: none -> tell the GUI (it hides Open/Close); 1 Hz so late subscribers see it
   if (gripper_none_ && gripper_state_pub_ &&

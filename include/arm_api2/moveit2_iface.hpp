@@ -518,6 +518,10 @@ private:
   std::mutex diag_mutex_;
   std::vector<controller_manager_msgs::msg::ControllerState> diag_controllers_;
   bool diag_controllers_valid_{false};
+  // controller_manager answered at least once; before that, and for the first
+  // kControllersStartupGraceSec after construction, "not answering" is a WARN (startup).
+  bool diag_controllers_seen_{false};
+  std::chrono::steady_clock::time_point diag_start_time_{std::chrono::steady_clock::now()};
   bool diag_controllers_pending_{false};
   std::chrono::steady_clock::time_point diag_controllers_time_;
   struct ExecStats

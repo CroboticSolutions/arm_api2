@@ -53,6 +53,8 @@ std::string defaultMotionLogDir()
   return std::string(h && *h ? h : ".") + "/.ros/arm_api2/motion_log";
 }
 
+constexpr double kControllersStartupGraceSec = 30.0;
+
 double secondsSince(std::chrono::steady_clock::time_point t)
 {
   return std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count();
@@ -379,6 +381,7 @@ void m2Iface::diagControllers(diagnostic_updater::DiagnosticStatusWrapper & stat
         try {
           diag_controllers_ = f.get()->controller;
           diag_controllers_valid_ = true;
+          diag_controllers_seen_ = true;
           diag_controllers_time_ = std::chrono::steady_clock::now();
         } catch (const std::exception &) {
           diag_controllers_valid_ = false;
@@ -391,6 +394,12 @@ void m2Iface::diagControllers(diagnostic_updater::DiagnosticStatusWrapper & stat
       secondsSince(diag_controllers_time_) > 10.0)
     {
       diag_controllers_pending_ = false;
+    }
+    if (!diag_controllers_seen_ && secondsSince(diag_start_time_) < kControllersStartupGraceSec) {
+                // stack start: controller_manager comes up after arm_api2 (seen for ~1 s on
+                // every Piper start, 2026-12-02); not a fault yet
+      stat.summary(DiagnosticStatus::WARN, "waiting for controller_manager (startup)");
+      return;
     }
     stat.summary(DiagnosticStatus::ERROR,
                              "controller_manager/list_controllers not answering");
