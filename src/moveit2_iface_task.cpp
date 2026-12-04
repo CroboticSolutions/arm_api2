@@ -47,8 +47,8 @@
 #include <sstream>
 #include <type_traits>
 
-#include <moveit/robot_state/conversions.hpp>
-#include <moveit/robot_trajectory/robot_trajectory.hpp>
+#include <moveit/robot_state/conversions.h>
+#include <moveit/robot_trajectory/robot_trajectory.h>
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <tf2/exceptions.hpp>
 
@@ -315,7 +315,7 @@ bool m2Iface::planCartesian(
   std::vector<moveit::core::RobotStatePtr> states;
   const auto pct = moveit::core::CartesianInterpolator::computeCartesianPath(
     &st, jmg, states, link, waypoints, true, moveit::core::MaxEEFStep(eef_step_),
-    moveit::core::CartesianPrecision(), state_valid, kinematics::KinematicsQueryOptions());
+    moveit::core::JumpThreshold(), state_valid, kinematics::KinematicsQueryOptions());
   if (pct.value < 0.999) {
     code = pct.value > 0.0 ? "PARTIAL_PATH" : "PLAN_NOT_FOUND";
     error = "Cartesian path " + std::string(pct.value > 0.0 ? "only partial" : "not possible") +
@@ -1028,7 +1028,7 @@ void m2Iface::init_task_interfaces()
       plan_cb_group_);
   const std::string scene_srv = ns.empty() ? "get_planning_scene" : ns + "/get_planning_scene";
   get_scene_client_ = node_->create_client<moveit_msgs::srv::GetPlanningScene>(scene_srv,
-      rclcpp::ServicesQoS(), plan_cb_group_);
+      rmw_qos_profile_services_default, plan_cb_group_);
 
   const auto plan_name = interfaceName("srv", "plan", "arm/plan");
   plan_task_srv_ = this->create_service<arm_api2_msgs::srv::PlanTask>(plan_name,

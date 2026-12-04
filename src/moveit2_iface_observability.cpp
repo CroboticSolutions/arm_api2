@@ -213,7 +213,7 @@ void m2Iface::init_diagnostics()
 {
   diag_cb_group_ = node_->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
   list_controllers_client_ = node_->create_client<controller_manager_msgs::srv::ListControllers>(
-                "controller_manager/list_controllers", rclcpp::ServicesQoS(), diag_cb_group_);
+                "controller_manager/list_controllers", rmw_qos_profile_services_default, diag_cb_group_);
 
   diag_updater_ = std::make_shared<diagnostic_updater::Updater>(node_, 1.0);
   std::string hw = ns_ == "/" ? PLANNING_GROUP : ns_ + "/" + PLANNING_GROUP;

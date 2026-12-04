@@ -68,7 +68,11 @@ from controller_manager_msgs.srv import ListControllers
 from rcl_interfaces.srv import GetParameters
 
 from arm_api2_msgs.action import MoveCartesian, MoveCartesianPath, MoveJoint
-from moveit_msgs.msg import ServoStatus
+try:
+    # Humble doesn't expose ServoStatus (moveit2_iface publishes std_msgs/String there); Jazzy does.
+    from moveit_msgs.msg import ServoStatus
+except ImportError:  # pragma: no cover - depends on ROS distro
+    ServoStatus = None  # type: ignore[assignment,misc]
 
 from arm_api2_msgs.msg import CartesianWaypoints, PlanStatus
 from arm_api2_msgs.srv import (
@@ -316,9 +320,11 @@ class SelfTestNode(Node):
         # moveit2_iface's own servo halt/singularity status - HALT_FOR_SINGULARITY (2),
         # HALT_FOR_COLLISION (4) and INVALID (-1) mean the servo output is being
         # intentionally suppressed, not that servoing is broken.
-        self._sub_servo_status = self.create_subscription(
-            ServoStatus, f"{self._prefix}/moveit2_iface/status", self._on_servo_status, 10
-        )
+        self._sub_servo_status = None
+        if ServoStatus is not None:
+            self._sub_servo_status = self.create_subscription(
+                ServoStatus, f"{self._prefix}/moveit2_iface/status", self._on_servo_status, 10
+            )
         self._servo_halt_seen = False
 
         self._cli_change_state = self.create_client(
@@ -405,13 +411,13 @@ class SelfTestNode(Node):
         self._latest_plan_status = msg
         self._plan_status_seq += 1
 
-    _SERVO_HALT_CODES = (
+    _SERVO_HALT_CODES = () if ServoStatus is None else (
         ServoStatus.INVALID,
         ServoStatus.HALT_FOR_SINGULARITY,
         ServoStatus.HALT_FOR_COLLISION,
     )
 
-    def _on_servo_status(self, msg: ServoStatus) -> None:
+    def _on_servo_status(self, msg) -> None:
         if msg.code in self._SERVO_HALT_CODES:
             self._servo_halt_seen = True
 

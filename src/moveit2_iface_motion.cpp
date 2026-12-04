@@ -37,6 +37,7 @@
 
 #include "arm_api2/moveit2_iface.hpp"
 #include "moveit2_iface_internal.hpp"
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>  // doTransform<PoseStamped> (not transitive on Humble)
 #include <algorithm>
 #include <cstdio>
 #include <limits>
@@ -391,7 +392,7 @@ void m2Iface::planAndExecJoint()
     plan_t0).count();
   RCLCPP_INFO_STREAM(this->get_logger(),
     "Planning to joint space goal: " << (success ? "SUCCEEDED" : "FAILED"));
-  if (success) {motionPlanned(last_planner_, plan_dt, NAN, plan.trajectory, nullptr);}
+  if (success) {motionPlanned(last_planner_, plan_dt, NAN, plan.trajectory_, nullptr);}
 
   if (!success) {
     publishActionStatus(label, false, "PLAN_NOT_FOUND",
@@ -405,7 +406,7 @@ void m2Iface::planAndExecJoint()
     result->success = true;
     gh->succeed(result);
   } else {
-    executeForGoal(gh, plan.trajectory, label, no_pose, plan_dt);
+    executeForGoal(gh, plan.trajectory_, label, no_pose, plan_dt);
   }
 }
 
@@ -448,7 +449,7 @@ void m2Iface::planAndExecPose()
     plan_t0).count();
   RCLCPP_INFO_STREAM(this->get_logger(),
     "Planning to pose goal: " << (success ? "SUCCEEDED" : "FAILED"));
-  if (success) {motionPlanned(last_planner_, plan_dt, NAN, plan.trajectory, &goalPose);}
+  if (success) {motionPlanned(last_planner_, plan_dt, NAN, plan.trajectory_, &goalPose);}
 
   if (!success) {
     publishActionStatus(label, false, "PLAN_NOT_FOUND",
@@ -463,7 +464,7 @@ void m2Iface::planAndExecPose()
     result->success = true;
     gh->succeed(result);
   } else {
-    executeForGoal(gh, plan.trajectory, label, goalPose, plan_dt);
+    executeForGoal(gh, plan.trajectory_, label, goalPose, plan_dt);
   }
 }
 
@@ -509,7 +510,7 @@ void m2Iface::planAndExecTopicPose()
     plan_t0).count();
   RCLCPP_INFO_STREAM(this->get_logger(),
     "Planning to topic pose goal: " << (success ? "SUCCEEDED" : "FAILED"));
-  if (success) {motionPlanned(last_planner_, plan_dt, NAN, plan.trajectory, &goalPose);}
+  if (success) {motionPlanned(last_planner_, plan_dt, NAN, plan.trajectory_, &goalPose);}
 
   if (!success) {
     publishPlanStatus(false, "PLAN_NOT_FOUND",
@@ -593,7 +594,7 @@ void m2Iface::planAndExecTopicPoseJoint()
     return;
   }
   motionPlanned(m_moveGroupPtr->getPlanningPipelineId() + "/" + m_moveGroupPtr->getPlannerId(),
-                      plan_dt, NAN, plan.trajectory, &cmdPose_);
+                      plan_dt, NAN, plan.trajectory_, &cmdPose_);
 
   if (planOnly) {
     RCLCPP_INFO_STREAM(this->get_logger(), "Plan only mode!");
@@ -638,7 +639,7 @@ bool m2Iface::planTopicPoseFast(moveit::planning_interface::MoveGroupInterface::
       if (static_cast<bool>(m_moveGroupPtr->plan(candidate))) {
         RCLCPP_INFO(this->get_logger(), "%s/%s found topic pose plan with %d points",
           a.pipeline.c_str(), a.planner.c_str(),
-          int(candidate.trajectory.joint_trajectory.points.size()));
+          int(candidate.trajectory_.joint_trajectory.points.size()));
         last_planner_ = a.pipeline + "/" + a.planner;
         plan = candidate;
         m_moveGroupPtr->setPlanningTime(original_planning_time);
@@ -688,7 +689,7 @@ void m2Iface::planAndExecPosePath()
 
   const auto plan_t0 = std::chrono::steady_clock::now();
   moveit_msgs::msg::RobotTrajectory trajectory;
-  const double fraction = m_moveGroupPtr->computeCartesianPath(goalPoses, eef_step_, trajectory,
+  const double fraction = m_moveGroupPtr->computeCartesianPath(goalPoses, eef_step_, 0.0, trajectory,
     true);
   const double plan_dt = std::chrono::duration<double>(std::chrono::steady_clock::now() -
     plan_t0).count();
@@ -759,7 +760,7 @@ void m2Iface::planAndExecTopicPosePath()
   const auto plan_t0 = std::chrono::steady_clock::now();
   moveit_msgs::msg::RobotTrajectory trajectory;
   const double fraction =
-    m_moveGroupPtr->computeCartesianPath(m_cartesianWaypoints, eef_step_, trajectory, true);
+    m_moveGroupPtr->computeCartesianPath(m_cartesianWaypoints, eef_step_, 0.0, trajectory, true);
   const double plan_dt = std::chrono::duration<double>(std::chrono::steady_clock::now() -
     plan_t0).count();
   motionPlanned("cartesian", plan_dt, fraction, trajectory, &target_pose);
@@ -897,7 +898,7 @@ bool m2Iface::planWithPlanner(
       if (static_cast<bool>(m_moveGroupPtr->plan(candidate))) {
         RCLCPP_INFO(this->get_logger(), "%s/%s found plan with %d points",
           a.pipeline.c_str(), a.planner.c_str(),
-          int(candidate.trajectory.joint_trajectory.points.size()));
+          int(candidate.trajectory_.joint_trajectory.points.size()));
         if (eagerExecution) {
           last_planner_ = a.pipeline + "/" + a.planner;
           plan = candidate;
@@ -920,13 +921,13 @@ bool m2Iface::planWithPlanner(
   }
   auto best_plan = std::min_element(all_plans.begin(), all_plans.end(),
       [](auto const & a, auto const & b){
-        return a.trajectory.joint_trajectory.points.size() <
-               b.trajectory.joint_trajectory.points.size();
+        return a.trajectory_.joint_trajectory.points.size() <
+               b.trajectory_.joint_trajectory.points.size();
         });
   plan = *best_plan;
   last_planner_ = all_planners[static_cast<size_t>(best_plan - all_plans.begin())];
   RCLCPP_INFO(this->get_logger(), "Best of %zu plans selected with %d points.", all_plans.size(),
-    int(best_plan->trajectory.joint_trajectory.points.size()));
+    int(best_plan->trajectory_.joint_trajectory.points.size()));
   return true;
 }
 

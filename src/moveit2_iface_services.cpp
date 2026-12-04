@@ -569,7 +569,7 @@ void m2Iface::check_cartesian_path_cb(
 
   const double eef_step = (req->eef_step > 0.0) ? req->eef_step : eef_step_;
   moveit::core::MaxEEFStep max_step(eef_step);
-  moveit::core::CartesianPrecision precision;
+  moveit::core::JumpThreshold precision;  // Humble: default = jump check disabled
 
   double worst_fraction = 1.0;
   uint32_t worst_points = 0;

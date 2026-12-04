@@ -51,7 +51,11 @@
 
 m2Iface::m2Iface(const rclcpp::NodeOptions & options)
 : Node("moveit2_iface", options),
-  node_(std::make_shared<rclcpp::Node>("moveit2_iface_node", options)),
+  // Humble moveit_servo::ServoParameters declares its own "moveit_servo.*" params: the
+  // helper node must not auto-declare overrides or Servo init throws "already declared".
+  node_(std::make_shared<rclcpp::Node>(
+      "moveit2_iface_node",
+      rclcpp::NodeOptions(options).automatically_declare_parameters_from_overrides(false))),
   executor_(std::make_shared<rclcpp::executors::MultiThreadedExecutor>()), gripper_(node_)
 {
   this->get_parameter("config_path", config_path);
@@ -359,8 +363,11 @@ void m2Iface::init_subscribers()
   servo_trajectory_pub_ = this->create_publisher<trajectory_msgs::msg::JointTrajectory>(
         SERVO_TRAJECTORY_TOPIC, 10);
     // Servo status publisher
-  servo_status_pub_ = this->create_publisher<moveit_msgs::msg::ServoStatus>(
+  servo_status_pub_ = this->create_publisher<std_msgs::msg::String>(
         "~/status", 10);
+    // Humble Servo is push-based: forward twists to its cartesian_command_in_topic
+  servo_twist_fwd_pub_ = node_->create_publisher<geometry_msgs::msg::TwistStamped>(
+        "/moveit2_iface_node/delta_twist_cmds", 10);
   if (enable_topics && config["topic"] && config["topic"]["sub"] &&
     config["topic"]["sub"]["cmd_pose"] && config["topic"]["sub"]["cmd_pose"]["name"])
   {
@@ -890,11 +897,11 @@ bool m2Iface::run()
 
     // Check if servo active, to deactivate before sending to another pose
   if (robotState != SERVO_CTL && servoEntered) {
-    servoPtr->setCollisionChecking(false);
+    servoPtr->setPaused(true);
     servoEntered = false;
     new_twist_cmd_ = false;
     (void)leaveServoControllerMode();
-  }                                                                                                           // New API: no setPaused
+  }
 
     /* Single-shot semantics: a topic command is consumed exactly once. If planning
      * fails, the failure is surfaced via plan_status; we do NOT silently retry the
@@ -947,23 +954,6 @@ bool m2Iface::run()
       latest_twist_cmd_.twist.angular.z = 0.0;
       new_twist_cmd_ = false;
 
-            // Moveit servo status codes: https://github.com/moveit/moveit2/blob/main/moveit_ros/moveit_servo/include/moveit_servo/utils/datatypes.hpp
-      try {
-                // Send a zero twist command to servo to clear internal state
-        moveit_servo::TwistCommand zero_twist;
-        zero_twist.frame_id = PLANNING_FRAME;
-        zero_twist.velocities.fill(0.0);
-        auto current_state = m_moveGroupPtr->getCurrentState(1.0);
-        if (current_state) {
-          servoPtr->setCommandType(moveit_servo::CommandType::TWIST);
-          servoPtr->getNextJointState(current_state, zero_twist);
-        }
-                /* A sim planning scene with fixtures/gripper geometry close to the
-                 * robot can report near-collision continuously; allow disabling. */
-        servoPtr->setCollisionChecking(servo_collision_checking_);
-      } catch (const std::exception & e) {
-        RCLCPP_ERROR(this->get_logger(), "Servo initialization failed: %s", e.what());
-      }
       if (!enterServoControllerMode()) {
         RCLCPP_ERROR_THROTTLE(
                                         this->get_logger(),
@@ -973,6 +963,7 @@ bool m2Iface::run()
                     servo_forward_controller_.c_str());
         return false;
       }
+      servoPtr->start();
       RCLCPP_INFO(this->get_logger(),
         "Servo mode activated! Send twist commands to ~/servo_twist_cmd");
       servo_entered_time_ = this->now();

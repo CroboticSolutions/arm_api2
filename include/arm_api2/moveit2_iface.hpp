@@ -95,22 +95,21 @@
 #include <vector>
 
 //* moveit
-#include <moveit_servo/servo.hpp>
-#include <moveit_servo/moveit_servo_lib_parameters.hpp>
-#include <moveit_servo/utils/datatypes.hpp>
+#include <moveit_servo/servo.h>
+#include <moveit_servo/servo_parameters.h>
 #include <geometry_msgs/msg/twist_stamped.hpp>
 #include <trajectory_msgs/msg/joint_trajectory.hpp>
 #include <control_msgs/msg/joint_jog.hpp>
-#include <moveit/move_group_interface/move_group_interface.hpp>
-#include <moveit/planning_scene_monitor/planning_scene_monitor.hpp>
-#include <moveit/planning_scene/planning_scene.hpp>
-#include <moveit/planning_scene_interface/planning_scene_interface.hpp>
-#include <moveit/robot_model_loader/robot_model_loader.hpp>
-#include <moveit/robot_model/robot_model.hpp>
-#include <moveit/robot_state/robot_state.hpp>
-#include <moveit/robot_state/cartesian_interpolator.hpp>
-#include <moveit/trajectory_processing/time_optimal_trajectory_generation.hpp>
-#include <moveit/planning_interface/planning_interface.hpp>
+#include <moveit/move_group_interface/move_group_interface.h>
+#include <moveit/planning_scene_monitor/planning_scene_monitor.h>
+#include <moveit/planning_scene/planning_scene.h>
+#include <moveit/planning_scene_interface/planning_scene_interface.h>
+#include <moveit/robot_model_loader/robot_model_loader.h>
+#include <moveit/robot_model/robot_model.h>
+#include <moveit/robot_state/robot_state.h>
+#include <moveit/robot_state/cartesian_interpolator.h>
+#include <moveit/trajectory_processing/time_optimal_trajectory_generation.h>
+#include <moveit/planning_interface/planning_interface.h>
 #include <pluginlib/class_loader.hpp>
 
 //* msgs
@@ -120,7 +119,8 @@
 #include "arm_api2_msgs/msg/cartesian_waypoints.hpp"
 #include "arm_api2_msgs/msg/plan_status.hpp"
 #include "moveit_msgs/msg/collision_object.hpp"
-#include "moveit_msgs/msg/servo_status.hpp"
+// Humble has no moveit_msgs/msg/ServoStatus; status is published as std_msgs/String.
+#include "std_msgs/msg/string.hpp"
 #include "shape_msgs/msg/solid_primitive.hpp"
 #include "std_msgs/msg/float64_multi_array.hpp"
 
@@ -288,7 +288,8 @@ private:
   rclcpp::Subscription<arm_api2_msgs::msg::CartesianWaypoints>::SharedPtr ctraj_cmd_sub_;
   rclcpp::Subscription<geometry_msgs::msg::TwistStamped>::SharedPtr       servo_twist_sub_;
   rclcpp::Publisher<trajectory_msgs::msg::JointTrajectory>::SharedPtr     servo_trajectory_pub_;
-  rclcpp::Publisher<moveit_msgs::msg::ServoStatus>::SharedPtr            servo_status_pub_;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr                    servo_status_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr          servo_twist_fwd_pub_;
 
         /* pubs */
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr       pose_state_pub_;
@@ -693,7 +694,6 @@ private:
   rclcpp::Time servo_entered_time_;
   geometry_msgs::msg::TwistStamped latest_twist_cmd_;
   std::atomic<bool> new_twist_cmd_{false};
-  moveit_servo::KinematicState last_servo_state_;
         /* topic-commanded executions run async (worker thread) by default */
   bool async = true;
   bool planOnly = false;
@@ -730,7 +730,7 @@ private:
   std::unique_ptr<arm_api2::TcpStatePublisher> tcp_state_pub_;
   void init_tcp_state();
   std::shared_ptr<planning_scene_monitor::PlanningSceneMonitor> m_pSceneMonitorPtr;
-  std::shared_ptr<servo::ParamListener> servo_param_listener_;
+  moveit_servo::ServoParameters::SharedConstPtr servo_parameters_;
   std::unique_ptr<moveit_servo::Servo> servoPtr;
   moveit::planning_interface::PlanningSceneInterfacePtr m_planningSceneInterface;
 

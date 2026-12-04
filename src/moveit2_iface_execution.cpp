@@ -134,7 +134,7 @@ void m2Iface::init_execution()
   }
   stop_srv_ = node_->create_service<std_srvs::srv::Trigger>(stop_name,
                                                                   std::bind(&m2Iface::stop_cb, this,
-    _1, _2), rclcpp::ServicesQoS(), stop_cb_group_);
+    _1, _2), rmw_qos_profile_services_default, stop_cb_group_);
   RCLCPP_INFO_STREAM(this->get_logger(), "Execution via action '" << exec_action <<
                            "', stop service '" << stop_name << "', async_actions: " <<
     async_actions_ <<
@@ -466,7 +466,7 @@ bool m2Iface::execPlan_with_plan(
   const moveit::planning_interface::MoveGroupInterface::Plan & plan,
   bool async_flag, ExecDone on_done)
 {
-  return execTrajectory(plan.trajectory, async_flag, std::move(on_done));
+  return execTrajectory(plan.trajectory_, async_flag, std::move(on_done));
 }
 
 bool m2Iface::execTrajectory(
