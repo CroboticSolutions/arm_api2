@@ -1,0 +1,72 @@
+# arm_api2 + Dobot CR5AF (DOBOT_6Axis_ROS2_V4, cr5af_moveit) in simulation:
+#   export DOBOT_TYPE=cr5af
+#   ros2 launch dobot_moveit moveit_gazebo.launch.py            (Gazebo, ros2_control)
+#   ros2 launch dobot_moveit moveit_demo_ros2control.launch.py  (mock hardware)
+#
+# cr5af_moveit SRDF: group cr5af_group, chain base_link -> Link6 (flange, no tool).
+# cr5af_moveit ships on DOBOT_6Axis_ROS2_V4 origin/main only (not the jazzy branch).
+# MoveIt executes on cr5af_group_controller (FollowJointTrajectory).
+# Other Dobot models (cr3, cr7, cr10, nova5, ...) use <model>_group with the same
+# links: copy this folder and change arm_name, kinematics key and controller topic.
+#
+# Launch with: robot_name:=dobot config_profile:=sim use_sim_time:=true
+robot:
+  arm_name: cr5af_group
+  ee_link_name: Link6
+  robot_desc: robot_description
+  move_group_ns: ""
+  # Gazebo model (cra_description) root is world; base_link sits 3 cm above it
+  planning_frame: world
+  # reject Cartesian paths with a joint change > this between points (IK flip / 2pi wrap)
+  max_joint_step_rad: 0.5
+  joint_states: joint_states
+  servo_trajectory_topic: /cr5af_group_controller/joint_trajectory
+  max_vel_scaling_factor: 0.1
+  max_acc_scaling_factor: 0.1
+  # bare arm, no gripper (absent key defaults to Robotiq)
+  gripper_action_type: none
+topic:
+  sub:
+    cmd_pose:
+      name: arm/cmd/pose
+      queue: 1
+    cmd_traj:
+      name: arm/cmd/traj
+      queue: 1
+    joint_states:
+      name: joint_states
+      queue: 1
+  pub:
+    current_pose:
+      name: arm/state/current_pose
+      queue: 1
+    current_robot_state:
+      name: arm/state/ctl_state
+      queue: 1
+    gripper_state:
+      name: arm/state/gripper_state
+      queue: 1
+srv:
+  change_robot_state:
+    name: arm/change_state
+  set_vel_acc:
+    name: arm/set_vel_acc
+  set_planner:
+    name: arm/set_planner
+  set_eelink:
+    name: arm/set_eelink
+  set_planonly:
+    name: arm/set_planonly
+  open_gripper:
+    name: arm/open_gripper
+  close_gripper:
+    name: arm/close_gripper
+action:
+  move_to_pose:
+    name: arm/move_to_pose
+  move_to_joint:
+    name: arm/move_to_joint
+  move_to_pose_path:
+    name: arm/move_to_pose_path
+  gripper_control:
+    name: arm/gripper_control

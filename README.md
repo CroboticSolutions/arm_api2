@@ -18,7 +18,7 @@ And after that run:
 ```
 ros2 launch arm_api2 moveit2_iface.launch.py robot_name:=<robot_name>
 ```
-Currently available robot config names include: `ur`, `kinova`, `franka`, `piper`, `abb`, `crx10ia`, and `so_arm100`.
+Currently available robot config names include: `ur`, `kinova`, `franka`, `piper`, `abb`, `crx10ia`, `so_arm100`, `dobot` (CR5AF), and `realman` (ECO63).
 
 For full instructions check section How to use arm_api2?
 
@@ -54,6 +54,8 @@ Additional dependencies are (depending on the arm you use):
 - [ur](https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver)
 - [ur_sim](https://github.com/CroboticSolutions/Universal_Robots_ROS2_GZ_Simulation)
 - abb, crx10ia, piper and so_arm100 each ship their own MoveIt config under `config/<robot_name>/`; see the respective `_moveit_config`/driver package for that arm
+- [dobot](https://github.com/Dobot-Arm/DOBOT_6Axis_ROS2_V4) (`robot_name:=dobot`, CR5AF: `export DOBOT_TYPE=cr5af`; `cr5af_moveit` is on the upstream `main` branch)
+- [realman](https://github.com/RealManRobot/ros2_rm_robot) (`robot_name:=realman`, ECO63: `rm_bringup rm_eco63_bringup.launch.py`)
 
 ### How to use arm_api2?
 

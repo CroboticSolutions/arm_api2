@@ -1,0 +1,72 @@
+# arm_api2 + Dobot CR5AF physical over the TCP/IP V4 driver (DOBOT_6Axis_ROS2_V4):
+#   export DOBOT_TYPE=cr5af
+#   ros2 launch dobot_bringup_v4 dobot_bringup_ros2.launch.py
+#   ros2 launch dobot_moveit dobot_moveit.launch.py
+#
+# dobot_moveit's joint_states relay republishes /joint_states_robot as /joint_states;
+# action_move_server serves cr5af_group_controller/follow_joint_trajectory for MoveIt.
+# The hardware path has no JointTrajectoryController, so servo (twist teleop) only
+# works in sim; planned motions (move_to_pose/joint/path) work on hardware.
+# Lower default velocity for first site bring-up.
+#
+# Launch with: robot_name:=dobot config_profile:=real use_sim_time:=false
+robot:
+  arm_name: cr5af_group
+  ee_link_name: Link6
+  robot_desc: robot_description
+  move_group_ns: ""
+  # real-arm model (dobot_rviz cr5af_robot.urdf) root is dummy_link (identity to base_link)
+  planning_frame: dummy_link
+  # reject Cartesian paths with a joint change > this between points (IK flip / 2pi wrap)
+  max_joint_step_rad: 0.5
+  joint_states: joint_states
+  servo_trajectory_topic: /cr5af_group_controller/joint_trajectory
+  max_vel_scaling_factor: 0.05
+  max_acc_scaling_factor: 0.05
+  # bare arm, no gripper (absent key defaults to Robotiq)
+  gripper_action_type: none
+topic:
+  sub:
+    cmd_pose:
+      name: arm/cmd/pose
+      queue: 1
+    cmd_traj:
+      name: arm/cmd/traj
+      queue: 1
+    joint_states:
+      name: joint_states
+      queue: 1
+  pub:
+    current_pose:
+      name: arm/state/current_pose
+      queue: 1
+    current_robot_state:
+      name: arm/state/ctl_state
+      queue: 1
+    gripper_state:
+      name: arm/state/gripper_state
+      queue: 1
+srv:
+  change_robot_state:
+    name: arm/change_state
+  set_vel_acc:
+    name: arm/set_vel_acc
+  set_planner:
+    name: arm/set_planner
+  set_eelink:
+    name: arm/set_eelink
+  set_planonly:
+    name: arm/set_planonly
+  open_gripper:
+    name: arm/open_gripper
+  close_gripper:
+    name: arm/close_gripper
+action:
+  move_to_pose:
+    name: arm/move_to_pose
+  move_to_joint:
+    name: arm/move_to_joint
+  move_to_pose_path:
+    name: arm/move_to_pose_path
+  gripper_control:
+    name: arm/gripper_control

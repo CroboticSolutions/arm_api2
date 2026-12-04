@@ -41,7 +41,7 @@
 #      Description : Launch file for moveit2_iface
 #
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_share_directory, PackageNotFoundError
 
 from launch import LaunchDescription
 from launch.actions import OpaqueFunction, DeclareLaunchArgument
@@ -85,6 +85,8 @@ JOINT_LIMITS_SOURCES = {
     "piper": ("piper_with_gripper_moveit", "config/joint_limits.yaml"),
     "crx10ia_l": ("crx10ia_l_moveit_config", "config/joint_limits.yaml"),
     "ur10": ("ur_weld_bringup", "config/joint_limits.yaml"),
+    "dobot": ("cr5af_moveit", "config/joint_limits.yaml"),
+    "realman": ("rm_eco63_config", "config/joint_limits.yaml"),
 }
 
 
@@ -94,7 +96,12 @@ def get_joint_limits_params(robot_name):
     if source is None:
         return {}
     package_name, rel_path = source
-    joint_limits = load_yaml(package_name, rel_path)
+    try:
+        joint_limits = load_yaml(package_name, rel_path)
+    except PackageNotFoundError:
+        print(f"[arm_api2] WARNING: {package_name} not installed; no joint_limits.yaml "
+              f"for {robot_name} (Cartesian paths may fail on acceleration limits)")
+        return {}
     if not joint_limits:
         return {}
     return {"robot_description_planning": joint_limits}
