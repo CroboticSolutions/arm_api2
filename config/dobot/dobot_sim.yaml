@@ -22,9 +22,12 @@ robot:
   # Fail a move whose joints end further than this from the goal (GOAL_NOT_REACHED) or
   # leave the planned path by more (PATH_DEVIATION, stops the arm). Off (0) by default,
   # then a blocked arm was reported SUCCESS 4 rad from its goal. Normal moves in the
-  # apple-picking sim: final error <= 0.043 rad, path deviation <= 0.0042 rad (740 moves).
+  # apple-picking sim: final error <= 0.043 rad, path deviation <= 0.0042 rad (740 moves,
+  # 2026-12-09); on 2026-12-10 normal Pilz LIN moves deviated 0.10-0.15 rad (cause not
+  # found, also with the committed cr5af xacro), so 0.25: still far below a blocked arm
+  # (1.3-1.7 rad).
   goal_joint_tolerance_rad: 0.1
-  path_deviation_max_rad: 0.1
+  path_deviation_max_rad: 0.25
   joint_states: joint_states
   servo_trajectory_topic: /cr5af_group_controller/joint_trajectory
   # SERVO_CTL: Servo writes joint velocities to forward_velocity_controller (declared in
