@@ -1,0 +1,64 @@
+# arm_api2 + real FANUC ARC Mate 100iC (arcmate100ic_weld_bringup arcmate100ic_real_moveit.launch.py,
+# fanuc/FanucHw over EtherNet/IP or mock), Orbbec Gemini 336L, no tool, no gripper.
+#
+# MoveIt planning group is `manipulator` (base_link -> tcp = tool0 + real.launch.py TCP, see
+# arcmate100ic_weld_bringup/srdf/arcmate100ic_weld_real.srdf). The model/planning frame is
+# `world` (URDF root link `world`, robot_state_publisher provides world->base_link).
+#
+# Lower default scaling than the sim for the first motions on the real arm.
+robot:
+  arm_name: manipulator
+  ee_link_name: tcp
+  robot_desc: robot_description
+  move_group_ns: ""
+  planning_frame: world
+  # reject Cartesian paths with a joint change > this between points (IK flip / 2pi wrap)
+  max_joint_step_rad: 0.5
+  joint_states: joint_states
+  max_vel_scaling_factor: 0.05
+  max_acc_scaling_factor: 0.05
+topic:
+  sub:
+    cmd_pose:
+      name: arm/cmd/pose
+      queue: 1
+    cmd_traj:
+      name: arm/cmd/traj
+      queue: 1
+    joint_states:
+      name: joint_states
+      queue: 1
+  pub:
+    current_pose:
+      name: arm/state/current_pose
+      queue: 1
+    current_robot_state:
+      name: arm/state/ctl_state
+      queue: 1
+    gripper_state:
+      name: arm/state/gripper_state
+      queue: 1
+srv:
+  change_robot_state:
+    name: arm/change_state
+  set_vel_acc:
+    name: arm/set_vel_acc
+  set_planner:
+    name: arm/set_planner
+  set_eelink:
+    name: arm/set_eelink
+  set_planonly:
+    name: arm/set_planonly
+  open_gripper:
+    name: arm/open_gripper
+  close_gripper:
+    name: arm/close_gripper
+action:
+  move_to_pose:
+    name: arm/move_to_pose
+  move_to_joint:
+    name: arm/move_to_joint
+  move_to_pose_path:
+    name: arm/move_to_pose_path
+  gripper_control:
+    name: arm/gripper_control

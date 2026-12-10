@@ -1,13 +1,13 @@
-# arm_api2 + NEURA LARA 8 (lara8_weld_bringup lara8_real_moveit.launch.py, NEURA plugin or mock), Orbbec Gemini 336L, no tool, no gripper.
+# arm_api2 + NEURA LARA 8 (lara8_weld_bringup lara8_real_moveit.launch.py, NEURA plugin or mock), Orbbec Gemini 336L, mock Fronius MTB 500i (ee welding_tcp), no gripper.
 #
-# MoveIt planning group is `manipulator` (lara8_root_link -> lara8_flange, see
+# MoveIt planning group is `manipulator` (lara8_root_link -> welding_tcp with torch:=mtb500i, see
 # lara8_weld_bringup/srdf/lara8_weld_<runtime>.srdf). The model/planning frame is `world`.
 #
 # No gripper section: `gripper_action_type` is omitted and arm_api2 skips gripper backend
 # setup (open/close services are no-ops).
 robot:
   arm_name: manipulator
-  ee_link_name: lara8_flange
+  ee_link_name: welding_tcp
   robot_desc: robot_description
   move_group_ns: ""
   planning_frame: world
