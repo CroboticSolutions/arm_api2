@@ -146,7 +146,8 @@ ros2 launch arm_api2 moveit2_iface.launch.py robot_name:=ur robot_namespaces:=ur
 
 | Argument | Default | Description |
 | --- | --- | --- |
-| `robot_name` | `kinova` | Robot config to load (see supported names above) |
+| `robot_name` | (required) | Robot config to load (see supported names above) |
+| `joint_limits_path` | `""` | Absolute joint_limits.yaml; overrides the per-robot lookup (a robot with no lookup entry and no path is an error) |
 | `robot_ns` | `""` | ROS namespace for a single arm_api2 instance (e.g. `ur1`). Empty keeps the root namespace |
 | `robot_namespaces` | `""` | Semicolon-separated namespaces for multi-robot setups; overrides `robot_ns` |
 | `mode` | `advanced` | `simple` exposes just the topic interface, `advanced` adds the action servers |

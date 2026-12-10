@@ -78,27 +78,54 @@ def get_moveit_configs(robot_name):
 # RobotModel separate from the external move_group node, so it needs this loaded
 # and passed explicitly too - otherwise Cartesian path time-parameterization
 # (arm/move_to_pose_path) fails with "No acceleration limit was defined for joint
-# ...!" even though move_group itself has the limits. Add an entry here if another
-# robot hits that error.
+# ...!" even though move_group itself has the limits.
+# None = deliberately no joint limits (Cartesian time-parameterization may fail).
+# A robot missing from this map is an error: add it here, or pass
+# joint_limits_path:=<absolute yaml> to launch a new robot without editing arm_api2.
 JOINT_LIMITS_SOURCES = {
     "ur": ("ur_moveit_config", "config/joint_limits.yaml"),
     "piper": ("piper_with_gripper_moveit", "config/joint_limits.yaml"),
+    "crx10ia": ("crx10ia_moveit_config", "config/joint_limits.yaml"),
     "crx10ia_l": ("crx10ia_l_moveit_config", "config/joint_limits.yaml"),
     "ur10": ("ur_weld_bringup", "config/joint_limits.yaml"),
     "arcmate100ic": ("arcmate100ic_weld_bringup", "config/joint_limits.yaml"),
     "lara8": ("lara8_weld_bringup", "config/joint_limits.yaml"),
+    "kinova": None,
+    "franka": None,
+    "abb": None,
+    "so_arm100": None,
 }
 
 
-def get_joint_limits_params(robot_name):
-    """Load robot_description_planning (joint_limits.yaml) for supported robots."""
-    source = JOINT_LIMITS_SOURCES.get(robot_name)
-    if source is None:
-        return {}
-    package_name, rel_path = source
-    joint_limits = load_yaml(package_name, rel_path)
+def get_joint_limits_params(robot_name, joint_limits_path=""):
+    """robot_description_planning (joint_limits.yaml) for robot_name.
+
+    Raises for a robot with no entry in JOINT_LIMITS_SOURCES and for a missing or
+    empty file, instead of silently launching without acceleration limits.
+    """
+    if joint_limits_path:
+        source_desc = joint_limits_path
+        joint_limits = parse_yaml(joint_limits_path)
+    else:
+        if robot_name not in JOINT_LIMITS_SOURCES:
+            raise RuntimeError(
+                f"arm_api2: no joint limits source for robot_name:={robot_name}. Add it to "
+                f"JOINT_LIMITS_SOURCES in moveit2_iface.launch.py (None = deliberately none) "
+                f"or pass joint_limits_path:=<absolute joint_limits.yaml>. Known robots: "
+                f"{', '.join(sorted(JOINT_LIMITS_SOURCES))}"
+            )
+        source = JOINT_LIMITS_SOURCES[robot_name]
+        if source is None:
+            print(f"[arm_api2] WARNING: no joint limits for {robot_name} (explicitly none); "
+                  f"Cartesian path time-parameterization may fail")
+            return {}
+        package_name, rel_path = source
+        source_desc = f"{package_name}/{rel_path}"
+        joint_limits = load_yaml(package_name, rel_path)
     if not joint_limits:
-        return {}
+        raise RuntimeError(
+            f"arm_api2: joint limits for robot_name:={robot_name} missing or empty ({source_desc})"
+        )
     return {"robot_description_planning": joint_limits}
 
 
@@ -196,7 +223,10 @@ def launch_setup(context, *args, **kwargs):
     kinematic_params = load_yaml("arm_api2", kinematics_yaml) or {}
 
     # Load joint_limits.yaml (acceleration limits) for supported robots
-    joint_limits_params = get_joint_limits_params(arg_robot_name)
+    joint_limits_params = get_joint_limits_params(
+        arg_robot_name,
+        context.perform_substitution(LaunchConfiguration("joint_limits_path", default="")),
+    )
 
     # Load MoveIt configs for the robot (robot_description, robot_description_semantic, etc.)
     moveit_configs = get_moveit_configs(arg_robot_name)
@@ -309,7 +339,17 @@ def generate_launch_description():
     declared_arguments = []
 
     declared_arguments.append(
-        DeclareLaunchArgument(name="robot_name", default_value="kinova", description="robot name")
+        DeclareLaunchArgument(
+            name="robot_name",
+            description="robot config name (directory under arm_api2/config); required",
+        )
+    )
+    declared_arguments.append(
+        DeclareLaunchArgument(
+            name="joint_limits_path",
+            default_value="",
+            description="Absolute joint_limits.yaml; overrides the robot_name lookup",
+        )
     )
     declared_arguments.append(
         DeclareLaunchArgument(
