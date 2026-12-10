@@ -27,6 +27,15 @@ robot:
   path_deviation_max_rad: 0.1
   joint_states: joint_states
   servo_trajectory_topic: /cr5af_group_controller/joint_trajectory
+  # SERVO_CTL: Servo writes joint velocities to forward_velocity_controller (declared in
+  # cr5af_moveit ros2_controllers.yaml, velocity interfaces in the cr5af xacro); arm_api2
+  # switches to it on entry and back to cr5af_group_controller on exit
+  # ("forward_position" = switch to a forward controller, whatever it commands). Through
+  # the trajectory controller the arm crept at ~1-2 % of the twist, through a position
+  # controller at ~8 % (Gazebo's position gain 0.1), 2026-12-10.
+  servo_output: forward_position
+  servo_forward_controller: forward_velocity_controller
+  servo_default_controller: cr5af_group_controller
   max_vel_scaling_factor: 0.1
   max_acc_scaling_factor: 0.1
   # bare arm, no gripper (absent key defaults to Robotiq)
