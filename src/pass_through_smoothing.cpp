@@ -27,9 +27,9 @@
 // ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 // POSSIBILITY OF SUCH DAMAGE.
 
-// Pass-through smoothing plugin for MoveIt Servo (Humble, moveit_servo 2.5).
+// Pass-through smoothing plugin for MoveIt Servo (Jazzy, moveit_servo 2.12).
 //
-// Servo 2.5 always runs a smoothing plugin, and sends
+// Ported from the Humble (Servo 2.5) version, where Servo always runs a smoothing plugin and sends
 //   velocity = (smoothed(measured + step) - measured) / publish_period.
 // The stock Butterworth filter (coefficient c, which must be > 1) lags a steady ramp by
 // c / 2 cycles, so the arm moves at only 1 / (1 + c / 2) of the commanded twist: 0.571 for
@@ -41,7 +41,7 @@
 #include <moveit/online_signal_smoothing/smoothing_base_class.h>
 #include <pluginlib/class_list_macros.hpp>
 
-#include <vector>
+#include <Eigen/Core>
 
 namespace arm_api2
 {
@@ -56,9 +56,19 @@ public:
     return true;
   }
 
-  bool doSmoothing(std::vector<double> & /*position_vector*/) override {return true;}
+  bool doSmoothing(
+    Eigen::VectorXd & /*positions*/, Eigen::VectorXd & /*velocities*/,
+    Eigen::VectorXd & /*accelerations*/) override
+  {
+    return true;
+  }
 
-  bool reset(const std::vector<double> & /*joint_positions*/) override {return true;}
+  bool reset(
+    const Eigen::VectorXd & /*positions*/, const Eigen::VectorXd & /*velocities*/,
+    const Eigen::VectorXd & /*accelerations*/) override
+  {
+    return true;
+  }
 };
 
 }  // namespace arm_api2
