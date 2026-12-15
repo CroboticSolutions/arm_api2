@@ -90,6 +90,8 @@ JOINT_LIMITS_SOURCES = {
     "ur10": ("ur_weld_bringup", "config/joint_limits.yaml"),
     "arcmate100ic": ("arcmate100ic_weld_bringup", "config/joint_limits.yaml"),
     "lara8": ("lara8_weld_bringup", "config/joint_limits.yaml"),
+    "dobot": ("cr5af_moveit", "config/joint_limits.yaml"),
+    "realman": ("rm_eco63_config", "config/joint_limits.yaml"),
     "kinova": None,
     "franka": None,
     "abb": None,

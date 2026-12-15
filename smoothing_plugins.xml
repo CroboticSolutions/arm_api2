@@ -1,0 +1,8 @@
+<library path="arm_api2_pass_through_smoothing">
+  <class type="arm_api2::PassThroughSmoothing" base_class_type="online_signal_smoothing::SmoothingBaseClass">
+    <description>
+    MoveIt Servo smoothing that changes nothing: the arm moves at the commanded twist (the
+    Butterworth filter slows Servo 2.5 to 1 / (1 + c / 2) of it). See src/pass_through_smoothing.cpp.
+    </description>
+  </class>
+</library>

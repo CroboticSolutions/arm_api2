@@ -259,7 +259,8 @@ private:
 
         /* servo output: publish JointTrajectory (default) or switch to
          * forward_position_controller and publish Float64MultiArray. */
-  bool servo_use_forward_position_{false};
+  bool servo_use_forward_position_{false};  // a forward controller (positions or velocities)
+  bool servo_forward_velocity_{false};      // ... commanded with velocities
   bool servo_collision_checking_{true};
   bool forward_position_controller_active_ = false;
   std::string servo_forward_controller_{"forward_position_controller"};

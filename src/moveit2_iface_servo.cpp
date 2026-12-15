@@ -147,8 +147,10 @@ void m2Iface::processServoCommand()
     if (servo_use_forward_position_ && servo_forward_position_pub_) {
             // Forward position controller consumes raw joint positions
       std_msgs::msg::Float64MultiArray command;
-      for (Eigen::Index i = 0; i < next_state.positions.size(); ++i) {
-        command.data.push_back(next_state.positions[i]);
+      const Eigen::VectorXd & values =
+        servo_forward_velocity_ ? next_state.velocities : next_state.positions;
+      for (Eigen::Index i = 0; i < values.size(); ++i) {
+        command.data.push_back(values[i]);
       }
       servo_forward_position_pub_->publish(command);
     } else {
