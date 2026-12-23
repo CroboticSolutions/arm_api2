@@ -126,6 +126,19 @@ install(TARGETS
   moveit2_iface
   DESTINATION lib/${PROJECT_NAME})
 
+# MoveIt Servo smoothing plugin that changes nothing (src/pass_through_smoothing.cpp):
+# Servo 2.5's Butterworth filter slows the arm to 1 / (1 + c / 2) of the commanded twist.
+find_package(moveit_core REQUIRED)
+find_package(pluginlib REQUIRED)
+add_library(arm_api2_pass_through_smoothing SHARED src/pass_through_smoothing.cpp)
+target_compile_features(arm_api2_pass_through_smoothing PUBLIC cxx_std_17)
+ament_target_dependencies(arm_api2_pass_through_smoothing rclcpp moveit_core pluginlib)
+pluginlib_export_plugin_description_file(moveit_core smoothing_plugins.xml)
+install(TARGETS arm_api2_pass_through_smoothing
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin)
+
 # Python client: from arm_api2_py import Arm
 ament_python_install_package(arm_api2_py)
 

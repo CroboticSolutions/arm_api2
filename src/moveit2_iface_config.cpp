@@ -198,7 +198,7 @@ void m2Iface::validateConfig()
           "robotiq"}, false);
     }
     if (check("robot.servo_output", STR, false)) {
-      oneOf("robot.servo_output", {"trajectory", "forward_position"}, false);
+      oneOf("robot.servo_output", {"trajectory", "forward_position", "forward_velocity"}, false);
     }
 
     if (check("planning", MAP, false)) {

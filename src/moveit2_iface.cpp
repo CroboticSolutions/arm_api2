@@ -135,8 +135,13 @@ m2Iface::m2Iface(const rclcpp::NodeOptions & options)
     SERVO_TRAJECTORY_TOPIC = config["robot"]["servo_trajectory_topic"].as<std::string>();
   }
   if (config["robot"]["servo_output"]) {
+    // forward_position: joint positions to <servo_forward_controller>/commands;
+    // forward_velocity: joint velocities there (e.g. a forward_command_controller on velocity
+    // interfaces). Both switch to that controller for SERVO_CTL and back afterwards.
+    const auto servo_output = config["robot"]["servo_output"].as<std::string>();
+    servo_forward_velocity_ = servo_output == std::string("forward_velocity");
     servo_use_forward_position_ =
-      config["robot"]["servo_output"].as<std::string>() == std::string("forward_position");
+      servo_output == std::string("forward_position") || servo_forward_velocity_;
   }
   if (config["robot"]["servo_collision_checking"]) {
     servo_collision_checking_ = config["robot"]["servo_collision_checking"].as<bool>();
@@ -341,7 +346,7 @@ void m2Iface::init_publishers()
 
   if (servo_use_forward_position_) {
     servo_forward_position_pub_ = this->create_publisher<std_msgs::msg::Float64MultiArray>(
-        "forward_position_controller/commands", 10);
+        servo_forward_controller_ + "/commands", 10);
   }
   RCLCPP_INFO_STREAM(this->get_logger(), "Initialized publishers!");
 }
