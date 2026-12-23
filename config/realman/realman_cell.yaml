@@ -1,0 +1,78 @@
+# arm_api2 + RealMan ECO63 in the apple-picking cell (ros2_rm_robot, eco63_twin), Gazebo or MuJoCo:
+#   ros2 launch eco63_twin gazebo_moveit.launch.py
+#   ros2 launch eco63_twin moveit_gazebo.launch.py
+#
+# eco63_twin SRDF: group rm_group, chain base_link -> Link6 (flange; the suction cup is behind it).
+# MoveIt executes on rm_group_controller (FollowJointTrajectory).
+#
+# Launch with: robot_name:=realman config_profile:=cell use_sim_time:=true
+robot:
+  arm_name: rm_group
+  ee_link_name: Link6
+  robot_desc: robot_description
+  move_group_ns: ""
+  # eco63_twin model: root is world, the base 1.0275 m above it
+  planning_frame: world
+  # reject Cartesian paths with a joint change > this between points (IK flip / 2pi wrap)
+  max_joint_step_rad: 0.5
+  # Fail a move whose joints end further than this from the goal (GOAL_NOT_REACHED) or
+  # leave the planned path by more (PATH_DEVIATION, stops the arm). Same as dobot_sim.yaml.
+  goal_joint_tolerance_rad: 0.1
+  path_deviation_max_rad: 0.25
+  joint_states: joint_states
+  servo_trajectory_topic: /rm_group_controller/joint_trajectory
+  # SERVO_CTL: Servo writes joint velocities to forward_velocity_controller (declared in
+  # eco63_twin ros2_controllers.yaml); arm_api2 switches to it on entry and back to
+  # rm_group_controller on exit. Why velocities: see dobot_sim.yaml.
+  servo_output: forward_position
+  servo_forward_controller: forward_velocity_controller
+  servo_default_controller: rm_group_controller
+  max_vel_scaling_factor: 0.1
+  max_acc_scaling_factor: 0.1
+  # bare arm, no gripper (absent key defaults to Robotiq)
+  gripper_action_type: none
+topic:
+  sub:
+    cmd_pose:
+      name: arm/cmd/pose
+      queue: 1
+    cmd_traj:
+      name: arm/cmd/traj
+      queue: 1
+    joint_states:
+      name: joint_states
+      queue: 1
+  pub:
+    current_pose:
+      name: arm/state/current_pose
+      queue: 1
+    current_robot_state:
+      name: arm/state/ctl_state
+      queue: 1
+    gripper_state:
+      name: arm/state/gripper_state
+      queue: 1
+srv:
+  change_robot_state:
+    name: arm/change_state
+  set_vel_acc:
+    name: arm/set_vel_acc
+  set_planner:
+    name: arm/set_planner
+  set_eelink:
+    name: arm/set_eelink
+  set_planonly:
+    name: arm/set_planonly
+  open_gripper:
+    name: arm/open_gripper
+  close_gripper:
+    name: arm/close_gripper
+action:
+  move_to_pose:
+    name: arm/move_to_pose
+  move_to_joint:
+    name: arm/move_to_joint
+  move_to_pose_path:
+    name: arm/move_to_pose_path
+  gripper_control:
+    name: arm/gripper_control
