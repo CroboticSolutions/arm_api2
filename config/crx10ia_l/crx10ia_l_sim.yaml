@@ -1,10 +1,10 @@
-# arm_api2 + FANUC CRX-10iA/L Gazebo sim (seam_ros2_pkg crx_gz_sim model:=crx10ia_l,
+# arm_api2 + FANUC CRX-10iA/L Gazebo sim (crx_description crx_gz_sim model:=crx10ia_l,
 # welding torch, no gripper). Same links/frames as the CRX-10iA sim; robot_name
 # crx10ia_l gives this arm its own kinematics (crx10ia_l_kinematics.yaml, TRAC-IK)
 # and the CRX-10iA/L joint/acceleration limits (crx10ia_l_moveit_config).
 #
 # MoveIt planning group is `manipulator` (base_link -> welding_tcp, see
-# seam_ros2_pkg/srdf/crx10ia.srdf). The model/planning frame is `world`
+# crx_description/srdf/gazebo/crx10ia.srdf). The model/planning frame is `world`
 # (SRDF virtual_joint world -> base_link; the URDF defines a `world` link so
 # robot_state_publisher provides the world->base_link TF).
 #
